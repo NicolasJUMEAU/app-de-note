@@ -35,7 +35,7 @@ html, body {
   border-top: none;
   overflow: hidden;
   transform: translateY(-105%);
-  transition: transform 220ms ease;
+  transition: transform 120ms ease;
 }
 .bubble.open { transform: translateY(0); }
 

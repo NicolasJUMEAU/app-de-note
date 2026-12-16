@@ -17,10 +17,10 @@ const fs = require('fs');
 const BUBBLE_WIDTH = 480; // largeur de la bulle (pixels)
 const BUBBLE_HEIGHT = 360; // hauteur de la bulle (pixels)
 const TRIGGER_ZONE = 3; // distance au bord haut qui déclenche l'ouverture
-const HIDE_DELAY = 600; // délai avant repli quand la souris s'éloigne (ms)
-const LEAVE_MARGIN = 25; // marge autour de la bulle avant de considérer que la souris est partie
-const POLL_INTERVAL = 60; // fréquence de vérification de la souris (ms)
-const ANIMATION_MS = 220; // durée de l'animation (doit correspondre au CSS)
+const HIDE_DELAY = 0; // délai avant repli quand la souris s'éloigne (ms) : 0 = instantané
+const LEAVE_MARGIN = 4; // marge autour de la bulle avant de considérer que la souris est partie
+const POLL_INTERVAL = 30; // fréquence de vérification de la souris (ms)
+const ANIMATION_MS = 120; // durée de l'animation (doit correspondre au CSS)
 const SHORTCUT = 'CommandOrControl+Alt+N'; // raccourci clavier pour ouvrir/fermer
 // -------------------------------------------------------------------------
 
@@ -33,6 +33,7 @@ let hideTimer = null;
 let pollTimer = null;
 
 const storage = require('./storage');
+const { forceFocus } = require('./focus');
 
 // Sous Windows on utilise les icônes .ico (nettes à toutes les tailles), ailleurs les .png.
 const assetPath = (name) =>
@@ -154,10 +155,10 @@ function checkMouse() {
 function expand(stayOpen) {
   clearTimeout(hideTimer);
   if (stayOpen) setPinned(true);
-  if (expanded) return win.focus();
+  if (expanded) return forceFocus(win);
   expanded = true;
   win.show();
-  win.focus();
+  forceFocus(win);
   win.webContents.send('bubble:state', true);
 }
 
