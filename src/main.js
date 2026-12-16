@@ -32,7 +32,7 @@ let leaveTimer = null;
 let hideTimer = null;
 let pollTimer = null;
 
-const notesFile = () => path.join(app.getPath('userData'), 'notes.json');
+const storage = require('./storage');
 
 // Une seule instance de l'appli à la fois.
 if (!app.requestSingleInstanceLock()) {
@@ -176,6 +176,7 @@ function refreshTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Ouvrir la bulle', click: () => expand(true) },
+      { label: 'Ouvrir le dossier des notes', click: () => storage.openFolder() },
       { type: 'separator' },
       {
         label: app.isPackaged
@@ -215,11 +216,9 @@ const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 const readSettings = () => readJson(settingsFile(), {});
 const writeSettings = (s) => writeJson(settingsFile(), s);
 
-ipcMain.handle('notes:load', () => readJson(notesFile(), null));
-ipcMain.handle('notes:save', (_e, data) => {
-  writeJson(notesFile(), data);
-  return true;
-});
+ipcMain.handle('notes:load', () => storage.load());
+ipcMain.handle('notes:save', (_e, data) => storage.save(data));
+ipcMain.on('notes:open-folder', () => storage.openFolder());
 ipcMain.on('bubble:pin', (_e, value) => setPinned(Boolean(value)));
 ipcMain.on('bubble:close', () => collapse());
 

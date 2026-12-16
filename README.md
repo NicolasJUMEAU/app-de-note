@@ -12,8 +12,12 @@ s'éloigne.
   - `+` (ou `Ctrl+T`) pour créer une note ;
   - double-clic sur un onglet pour le renommer (`Entrée` pour valider, `Échap` pour annuler) ;
   - `×` sur un onglet pour supprimer la note (une confirmation est demandée si elle n'est pas vide).
-- **Sauvegarde automatique** : tout est enregistré pendant que tu tapes. Les notes sont dans
-  `%APPDATA%\App de note\notes.json`.
+- **Sauvegarde automatique dans un dossier du Bureau** : chaque note est un fichier texte
+  (`.txt`) dans le dossier **`Mes notes`** sur ton Bureau. Le nom du fichier est le nom de l'onglet.
+  - Tu peux ouvrir ces fichiers avec le Bloc-notes, les copier ou les sauvegarder où tu veux.
+  - Un fichier `.txt` que tu ajoutes toi-même dans ce dossier apparaît comme un nouvel onglet à la prochaine ouverture de la bulle.
+  - Une note supprimée part dans la **Corbeille** : tu peux la récupérer.
+  - Le bouton 📁 (ou le menu de l'icône) ouvre ce dossier.
 - **Épingle 📌** : garde la bulle ouverte même quand la souris s'éloigne.
 - **Raccourci clavier** `Ctrl+Alt+N` : ouvre ou ferme la bulle n'importe quand.
 - **`Échap`** dans la zone de texte : replie la bulle.
@@ -65,11 +69,12 @@ clique sur « Informations complémentaires » puis « Exécuter quand même ».
 
 | Fichier | Rôle |
 | --- | --- |
-| `src/main.js` | Fenêtre bulle, détection de la souris, icône de notification, sauvegarde |
+| `src/main.js` | Fenêtre bulle, détection de la souris, icône de notification |
 | `src/preload.js` | Pont sécurisé entre la page et le reste de l'appli |
 | `src/index.html` | Structure de la bulle |
 | `src/style.css` | Couleurs et apparence (les couleurs sont en haut du fichier) |
 | `src/renderer.js` | Onglets, saisie, sauvegarde automatique |
+| `src/storage.js` | Enregistrement des notes en fichiers `.txt` dans `Bureau\Mes notes` |
 | `assets/` | Icônes de l'appli et de la zone de notification |
 
 Les réglages (taille de la bulle, délai de repli, raccourci clavier…) sont en haut de `src/main.js`.

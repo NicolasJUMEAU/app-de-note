@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   loadNotes: () => ipcRenderer.invoke('notes:load'),
   saveNotes: (data) => ipcRenderer.invoke('notes:save', data),
+  openFolder: () => ipcRenderer.send('notes:open-folder'),
   setPinned: (value) => ipcRenderer.send('bubble:pin', value),
   close: () => ipcRenderer.send('bubble:close'),
   onState: (cb) => ipcRenderer.on('bubble:state', (_e, open) => cb(open)),

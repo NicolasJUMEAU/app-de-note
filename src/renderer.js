@@ -7,6 +7,7 @@ const pinBtn = document.getElementById('pin');
 
 let state = { notes: [], activeId: null };
 let saveTimer = null;
+let folderName = 'Mes notes';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const activeNote = () => state.notes.find((n) => n.id === state.activeId);
@@ -22,15 +23,45 @@ function scheduleSave() {
   saveTimer = setTimeout(saveNow, 400);
 }
 
-async function saveNow() {
+// Les enregistrements passent un par un (file d'attente) pour éviter les conflits.
+let queue = Promise.resolve();
+
+function saveNow() {
   clearTimeout(saveTimer);
-  try {
-    await window.api.saveNotes(state);
-    statusEl.textContent = 'Enregistré';
-  } catch (err) {
-    statusEl.textContent = 'Erreur d\'enregistrement';
-    console.error(err);
-  }
+  saveTimer = null;
+  const snapshot = JSON.parse(JSON.stringify(state));
+  queue = queue.then(async () => {
+    try {
+      const titles = await window.api.saveNotes(snapshot);
+      // Le nom du fichier peut différer (caractères interdits, doublon) : on l'affiche.
+      let changed = false;
+      for (const { id, title } of titles) {
+        const note = state.notes.find((n) => n.id === id);
+        const sent = snapshot.notes.find((n) => n.id === id);
+        // On ne touche pas à un titre que tu as modifié entre-temps.
+        if (note && note.title === sent.title && note.title !== title) { note.title = title; changed = true; }
+      }
+      if (changed && !tabsEl.querySelector('input')) renderTabs();
+      if (!saveTimer) statusEl.textContent = 'Enregistré dans Bureau\\' + folderName;
+    } catch (err) {
+      statusEl.textContent = 'Erreur d\'enregistrement';
+      console.error(err);
+    }
+  });
+  return queue;
+}
+
+// Relit le dossier (au cas où un fichier a été modifié ou ajouté à la main).
+async function reload() {
+  await queue;
+  if (saveTimer) return;
+  const saved = await window.api.loadNotes();
+  folderName = saved.folder.split(/[\\/]/).pop();
+  const keepActive = saved.notes.some((n) => n.id === state.activeId) ? state.activeId : saved.activeId;
+  state = { notes: saved.notes, activeId: keepActive };
+  if (editor.value !== activeNote().content) editor.value = activeNote().content;
+  if (!tabsEl.querySelector('input')) renderTabs();
+  statusEl.textContent = 'Enregistré dans Bureau\\' + folderName;
 }
 
 // ---- Affichage des onglets ----------------------------------------------
@@ -56,7 +87,7 @@ function renderTabs() {
     });
     tab.appendChild(del);
 
-    tab.addEventListener('click', () => selectNote(note.id));
+    tab.addEventListener('click', () => note.id !== state.activeId && selectNote(note.id));
     tab.addEventListener('dblclick', () => startRename(tab, note));
     tabsEl.appendChild(tab);
   }
@@ -131,6 +162,7 @@ editor.addEventListener('input', () => {
 });
 
 document.getElementById('add-tab').addEventListener('click', addNote);
+document.getElementById('folder').addEventListener('click', () => window.api.openFolder());
 document.getElementById('close').addEventListener('click', () => window.api.close());
 pinBtn.addEventListener('click', () => window.api.setPinned(!pinBtn.classList.contains('on')));
 
@@ -142,22 +174,11 @@ document.addEventListener('keydown', (e) => {
 
 window.api.onState((open) => {
   bubble.classList.toggle('open', open);
-  if (open) editor.focus();
+  if (open) { editor.focus(); reload(); }
   else saveNow();
 });
 window.api.onPinned((value) => pinBtn.classList.toggle('on', value));
 window.addEventListener('beforeunload', saveNow);
 
 // ---- Démarrage -----------------------------------------------------------
-(async () => {
-  const saved = await window.api.loadNotes();
-  if (saved && Array.isArray(saved.notes) && saved.notes.length) {
-    state = saved;
-    if (!activeNote()) state.activeId = state.notes[0].id;
-  } else {
-    const first = newNote('Note 1');
-    state = { notes: [first], activeId: first.id };
-  }
-  editor.value = activeNote().content;
-  renderTabs();
-})();
+reload();
