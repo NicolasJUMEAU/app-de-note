@@ -34,6 +34,10 @@ let pollTimer = null;
 
 const storage = require('./storage');
 
+// Sous Windows on utilise les icônes .ico (nettes à toutes les tailles), ailleurs les .png.
+const assetPath = (name) =>
+  path.join(__dirname, '..', 'assets', `${name}.${process.platform === 'win32' ? 'ico' : 'png'}`);
+
 // Une seule instance de l'appli à la fois.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -55,6 +59,16 @@ function start() {
     app.setLoginItemSettings({ openAtLogin: true });
     writeSettings({ ...readSettings(), loginItemConfigured: true });
     refreshTrayMenu();
+    // Petit message de bienvenue près de l'heure, une seule fois.
+    if (process.platform === 'win32') {
+      tray.displayBalloon({
+        iconType: 'info',
+        title: 'App de note est lancée',
+        content:
+          'Approche la souris du haut de l\'écran, au centre, ou fais Ctrl+Alt+N. ' +
+          'L\'appli se lancera toute seule au démarrage de Windows.',
+      });
+    }
   }
 
   screen.on('display-metrics-changed', () => !expanded && placeWindow(screen.getPrimaryDisplay()));
@@ -75,7 +89,7 @@ function createWindow() {
     alwaysOnTop: true,
     hasShadow: false,
     show: false,
-    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    icon: assetPath('icon'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -163,7 +177,7 @@ function setPinned(value) {
 
 // ---- Icône dans la zone de notification ---------------------------------
 function createTray() {
-  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png'));
+  const icon = nativeImage.createFromPath(assetPath('tray'));
   tray = new Tray(icon);
   tray.setToolTip('App de note : approche la souris du haut de l\'écran');
   tray.on('click', () => (expanded ? collapse() : expand(true)));

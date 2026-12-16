@@ -1,14 +1,14 @@
 {
   "name": "app-de-note",
   "productName": "App de note",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Bulle de notes rapides qui sort du haut de l'écran",
   "main": "src/main.js",
   "author": "Nicolas Jumeau",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win nsis"
+    "build": "electron-builder --win nsis --publish never"
   },
   "devDependencies": {
     "electron": "^45.7.0",
@@ -27,13 +27,22 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico",
+      "artifactName": "App-de-note-Installation.exe"
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "App de note"
+      "createStartMenuShortcut": true,
+      "shortcutName": "App de note",
+      "uninstallDisplayName": "App de note",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     }
   }
 }
