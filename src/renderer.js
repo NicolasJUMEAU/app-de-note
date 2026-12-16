@@ -9,6 +9,24 @@ let state = { notes: [], activeId: null };
 let saveTimer = null;
 let folderName = 'Mes notes';
 
+// ---- Taille de la bulle selon le texte ---------------------------------------
+const MIN_LINES = 2; // hauteur de départ de la zone de saisie (en lignes)
+const MAX_LINES = 14; // au-delà, la note défile au lieu d'agrandir la bulle
+const SHADOW_SPACE = 10; // place laissée sous la bulle pour l'ombre (pixels)
+
+function fitHeight() {
+  const style = getComputedStyle(editor);
+  const line = parseFloat(style.lineHeight);
+  const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  editor.style.height = '0px';
+  const wanted = editor.scrollHeight;
+  const min = MIN_LINES * line + padding;
+  const max = MAX_LINES * line + padding;
+  editor.style.height = Math.min(max, Math.max(min, wanted)) + 'px';
+  editor.style.overflowY = wanted > max ? 'auto' : 'hidden';
+  window.api.resize(bubble.offsetHeight + SHADOW_SPACE);
+}
+
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const activeNote = () => state.notes.find((n) => n.id === state.activeId);
 
@@ -62,6 +80,7 @@ async function reload() {
   if (editor.value !== activeNote().content) editor.value = activeNote().content;
   if (!tabsEl.querySelector('input')) renderTabs();
   statusEl.textContent = 'Enregistré dans Bureau\\' + folderName;
+  fitHeight();
 }
 
 // ---- Affichage des onglets ----------------------------------------------
@@ -97,6 +116,7 @@ function selectNote(id) {
   state.activeId = id;
   editor.value = activeNote()?.content ?? '';
   renderTabs();
+  fitHeight();
   editor.focus();
   scheduleSave();
 }
@@ -158,6 +178,7 @@ editor.addEventListener('input', () => {
   const note = activeNote();
   note.content = editor.value;
   note.updatedAt = Date.now();
+  fitHeight();
   scheduleSave();
 });
 

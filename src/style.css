@@ -25,7 +25,9 @@ html, body {
 /* La bulle : collée en haut, coins arrondis en bas, sort du bord de l'écran */
 .bubble {
   position: absolute;
-  inset: 0 8px 10px 8px;
+  top: 0;
+  left: 8px;
+  right: 8px; /* hauteur : suit le texte (voir fitHeight dans renderer.js) */
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -107,8 +109,9 @@ html, body {
 
 /* Zone de saisie */
 #editor {
-  flex: 1;
+  flex: none;
   resize: none;
+  overflow-y: hidden; /* la barre de défilement n'apparaît qu'à la taille max */
   border: none;
   outline: none;
   padding: 12px 14px;

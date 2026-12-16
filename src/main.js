@@ -15,7 +15,7 @@ const fs = require('fs');
 
 // ---- Réglages faciles à modifier ----------------------------------------
 const BUBBLE_WIDTH = 480; // largeur de la bulle (pixels)
-const BUBBLE_HEIGHT = 360; // hauteur de la bulle (pixels)
+const BUBBLE_HEIGHT = 420; // hauteur MAXIMALE de la fenêtre (pixels) ; elle s'adapte au texte en dessous
 const TRIGGER_ZONE = 3; // distance au bord haut qui déclenche l'ouverture
 const HIDE_DELAY = 0; // délai avant repli quand la souris s'éloigne (ms) : 0 = instantané
 const LEAVE_MARGIN = 4; // marge autour de la bulle avant de considérer que la souris est partie
@@ -31,6 +31,7 @@ let pinned = false;
 let leaveTimer = null;
 let hideTimer = null;
 let pollTimer = null;
+let currentHeight = 160; // hauteur actuelle, envoyée par la page selon le texte
 
 const storage = require('./storage');
 const { forceFocus } = require('./focus');
@@ -78,7 +79,7 @@ function start() {
 function createWindow() {
   win = new BrowserWindow({
     width: BUBBLE_WIDTH,
-    height: BUBBLE_HEIGHT,
+    height: currentHeight,
     frame: false,
     transparent: true,
     resizable: false,
@@ -110,8 +111,18 @@ function placeWindow(display) {
     x: Math.round(x + (width - BUBBLE_WIDTH) / 2),
     y,
     width: BUBBLE_WIDTH,
-    height: BUBBLE_HEIGHT,
+    height: currentHeight,
   });
+}
+
+// La page demande une nouvelle hauteur quand le texte grandit ou rétrécit.
+function resizeWindow(height) {
+  if (!win) return;
+  const h = Math.max(80, Math.min(BUBBLE_HEIGHT, Math.round(Number(height) || 0)));
+  if (h === currentHeight) return;
+  currentHeight = h;
+  const b = win.getBounds();
+  win.setBounds({ x: b.x, y: b.y, width: BUBBLE_WIDTH, height: h });
 }
 
 // Vérifie régulièrement où est la souris.
@@ -236,6 +247,7 @@ ipcMain.handle('notes:save', (_e, data) => storage.save(data));
 ipcMain.on('notes:open-folder', () => storage.openFolder());
 ipcMain.on('bubble:pin', (_e, value) => setPinned(Boolean(value)));
 ipcMain.on('bubble:close', () => collapse());
+ipcMain.on('bubble:resize', (_e, height) => resizeWindow(height));
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
