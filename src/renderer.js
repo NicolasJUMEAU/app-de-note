@@ -177,6 +177,11 @@ window.api.onState((open) => {
   if (open) { editor.focus(); reload(); }
   else saveNow();
 });
+// Quand la fenêtre reçoit le clavier, on remet le curseur dans la note.
+window.addEventListener('focus', () => {
+  const active = document.activeElement;
+  if (bubble.classList.contains('open') && (!active || active === document.body)) editor.focus();
+});
 window.api.onPinned((value) => pinBtn.classList.toggle('on', value));
 window.addEventListener('beforeunload', saveNow);
 
