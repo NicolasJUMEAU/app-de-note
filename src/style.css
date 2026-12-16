@@ -1,0 +1,127 @@
+/* Couleurs faciles à modifier */
+:root {
+  --bg: #fffdf6;
+  --bar: #ffe8a8;
+  --accent: #f5b400;
+  --text: #2b2414;
+  --muted: #8a7d5c;
+  --tab: #fff3cf;
+  --tab-active: #fffdf6;
+  --danger: #d9534f;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  user-select: none;
+}
+
+/* La bulle : collée en haut, coins arrondis en bas, sort du bord de l'écran */
+.bubble {
+  position: absolute;
+  inset: 0 8px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-top: none;
+  overflow: hidden;
+  transform: translateY(-105%);
+  transition: transform 220ms ease;
+}
+.bubble.open { transform: translateY(0); }
+
+/* Barre des onglets */
+.tabs-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 6px 0 6px;
+  background: var(--bar);
+}
+.tabs {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 150px;
+  padding: 5px 6px 5px 10px;
+  background: var(--tab);
+  border-radius: 8px 8px 0 0;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab.active { background: var(--tab-active); font-weight: 600; }
+.tab .name { overflow: hidden; text-overflow: ellipsis; }
+.tab input {
+  width: 100px;
+  font: inherit;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 0 3px;
+  outline: none;
+}
+.tab .del {
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: 4px;
+}
+.tab .del:hover { color: white; background: var(--danger); }
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.icon-btn:hover { background: rgba(0, 0, 0, 0.08); }
+#pin { opacity: 0.4; font-size: 13px; }
+#pin.on { opacity: 1; background: rgba(0, 0, 0, 0.1); }
+
+/* Zone de saisie */
+#editor {
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;
+  padding: 12px 14px;
+  font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  user-select: text;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 12px 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
