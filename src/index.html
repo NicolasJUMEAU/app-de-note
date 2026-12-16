@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'" />
+  <title>App de note</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="bubble" class="bubble">
+    <header class="tabs-bar">
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <button id="add-tab" class="icon-btn" title="Nouvelle note">+</button>
+      <button id="pin" class="icon-btn" title="Garder la bulle ouverte">📌</button>
+      <button id="close" class="icon-btn" title="Replier">⌃</button>
+    </header>
+    <textarea id="editor" placeholder="Écris ta note ici…" spellcheck="true"></textarea>
+    <footer class="status">
+      <span id="status">Enregistré</span>
+      <span class="hint">Double-clic sur un onglet pour le renommer</span>
+    </footer>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

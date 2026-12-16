@@ -1,0 +1,11 @@
+// Pont sécurisé entre la page (index.html) et le processus principal.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  loadNotes: () => ipcRenderer.invoke('notes:load'),
+  saveNotes: (data) => ipcRenderer.invoke('notes:save', data),
+  setPinned: (value) => ipcRenderer.send('bubble:pin', value),
+  close: () => ipcRenderer.send('bubble:close'),
+  onState: (cb) => ipcRenderer.on('bubble:state', (_e, open) => cb(open)),
+  onPinned: (cb) => ipcRenderer.on('bubble:pinned', (_e, value) => cb(value)),
+});

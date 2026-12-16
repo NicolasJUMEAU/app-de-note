@@ -1,0 +1,232 @@
+// Processus principal d'Electron : gère la fenêtre "bulle", la souris,
+// l'icône de notification et la sauvegarde des notes.
+const {
+  app,
+  BrowserWindow,
+  Tray,
+  Menu,
+  screen,
+  ipcMain,
+  globalShortcut,
+  nativeImage,
+} = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+// ---- Réglages faciles à modifier ----------------------------------------
+const BUBBLE_WIDTH = 480; // largeur de la bulle (pixels)
+const BUBBLE_HEIGHT = 360; // hauteur de la bulle (pixels)
+const TRIGGER_ZONE = 3; // distance au bord haut qui déclenche l'ouverture
+const HIDE_DELAY = 600; // délai avant repli quand la souris s'éloigne (ms)
+const LEAVE_MARGIN = 25; // marge autour de la bulle avant de considérer que la souris est partie
+const POLL_INTERVAL = 60; // fréquence de vérification de la souris (ms)
+const ANIMATION_MS = 220; // durée de l'animation (doit correspondre au CSS)
+const SHORTCUT = 'CommandOrControl+Alt+N'; // raccourci clavier pour ouvrir/fermer
+// -------------------------------------------------------------------------
+
+let win = null;
+let tray = null;
+let expanded = false;
+let pinned = false;
+let leaveTimer = null;
+let hideTimer = null;
+let pollTimer = null;
+
+const notesFile = () => path.join(app.getPath('userData'), 'notes.json');
+
+// Une seule instance de l'appli à la fois.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => expand(true));
+  app.whenReady().then(start);
+}
+
+function start() {
+  if (process.platform === 'win32') app.setAppUserModelId('com.nicolasjumeau.appdenote');
+
+  createWindow();
+  createTray();
+  globalShortcut.register(SHORTCUT, () => (expanded ? collapse() : expand(true)));
+  pollTimer = setInterval(checkMouse, POLL_INTERVAL);
+
+  // Au premier lancement de la version installée, on active le démarrage avec Windows.
+  if (app.isPackaged && !readSettings().loginItemConfigured) {
+    app.setLoginItemSettings({ openAtLogin: true });
+    writeSettings({ ...readSettings(), loginItemConfigured: true });
+    refreshTrayMenu();
+  }
+
+  screen.on('display-metrics-changed', () => !expanded && placeWindow(screen.getPrimaryDisplay()));
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: BUBBLE_WIDTH,
+    height: BUBBLE_HEIGHT,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    show: false,
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true);
+  win.loadFile(path.join(__dirname, 'index.html'));
+  placeWindow(screen.getPrimaryDisplay());
+}
+
+// Centre la bulle en haut de l'écran donné.
+function placeWindow(display) {
+  const { x, y, width } = display.bounds;
+  win.setBounds({
+    x: Math.round(x + (width - BUBBLE_WIDTH) / 2),
+    y,
+    width: BUBBLE_WIDTH,
+    height: BUBBLE_HEIGHT,
+  });
+}
+
+// Vérifie régulièrement où est la souris.
+function checkMouse() {
+  if (!win) return;
+  const p = screen.getCursorScreenPoint();
+
+  if (!expanded) {
+    const display = screen.getDisplayNearestPoint(p);
+    const { x, y, width } = display.bounds;
+    const left = x + (width - BUBBLE_WIDTH) / 2;
+    const nearTop = p.y <= y + TRIGGER_ZONE;
+    const inFront = p.x >= left && p.x <= left + BUBBLE_WIDTH;
+    if (nearTop && inFront) {
+      placeWindow(display);
+      expand(false);
+    }
+    return;
+  }
+
+  if (pinned) return;
+  const b = win.getBounds();
+  const inside =
+    p.x >= b.x - LEAVE_MARGIN &&
+    p.x <= b.x + b.width + LEAVE_MARGIN &&
+    p.y >= b.y - LEAVE_MARGIN &&
+    p.y <= b.y + b.height + LEAVE_MARGIN;
+
+  if (inside) {
+    clearTimeout(leaveTimer);
+    leaveTimer = null;
+  } else if (!leaveTimer) {
+    leaveTimer = setTimeout(() => {
+      leaveTimer = null;
+      collapse();
+    }, HIDE_DELAY);
+  }
+}
+
+// Fait sortir la bulle. stayOpen = true la garde ouverte (raccourci, icône).
+function expand(stayOpen) {
+  clearTimeout(hideTimer);
+  if (stayOpen) setPinned(true);
+  if (expanded) return win.focus();
+  expanded = true;
+  win.show();
+  win.focus();
+  win.webContents.send('bubble:state', true);
+}
+
+// Replie la bulle (animation puis masquage de la fenêtre).
+function collapse() {
+  if (!expanded) return;
+  expanded = false;
+  setPinned(false);
+  win.webContents.send('bubble:state', false);
+  hideTimer = setTimeout(() => !expanded && win.hide(), ANIMATION_MS);
+}
+
+function setPinned(value) {
+  pinned = value;
+  if (win) win.webContents.send('bubble:pinned', pinned);
+}
+
+// ---- Icône dans la zone de notification ---------------------------------
+function createTray() {
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'tray.png'));
+  tray = new Tray(icon);
+  tray.setToolTip('App de note : approche la souris du haut de l\'écran');
+  tray.on('click', () => (expanded ? collapse() : expand(true)));
+  refreshTrayMenu();
+}
+
+function refreshTrayMenu() {
+  if (!tray) return;
+  const loginEnabled = app.isPackaged && app.getLoginItemSettings().openAtLogin;
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Ouvrir la bulle', click: () => expand(true) },
+      { type: 'separator' },
+      {
+        label: app.isPackaged
+          ? 'Lancer au démarrage de Windows'
+          : 'Lancer au démarrage (version installée seulement)',
+        type: 'checkbox',
+        enabled: app.isPackaged,
+        checked: loginEnabled,
+        click: (item) => {
+          app.setLoginItemSettings({ openAtLogin: item.checked });
+          refreshTrayMenu();
+        },
+      },
+      { type: 'separator' },
+      { label: 'Quitter', click: () => app.quit() },
+    ])
+  );
+}
+
+// ---- Sauvegarde ----------------------------------------------------------
+function readJson(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, file); // écriture "atomique" pour ne jamais perdre les notes
+}
+
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+const readSettings = () => readJson(settingsFile(), {});
+const writeSettings = (s) => writeJson(settingsFile(), s);
+
+ipcMain.handle('notes:load', () => readJson(notesFile(), null));
+ipcMain.handle('notes:save', (_e, data) => {
+  writeJson(notesFile(), data);
+  return true;
+});
+ipcMain.on('bubble:pin', (_e, value) => setPinned(Boolean(value)));
+ipcMain.on('bubble:close', () => collapse());
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  clearInterval(pollTimer);
+});
+
+// L'appli reste ouverte même sans fenêtre visible.
+app.on('window-all-closed', () => {});
